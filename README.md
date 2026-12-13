@@ -7,7 +7,7 @@ A static page you can embed on any site, Squarespace included. There's no build 
 Edit `public/config.json` and push. Vercel redeploys in a few seconds.
 
 ```json
-{ "raised": 4000, "goal": 10000 }
+{ "raised": 37009, "goal": 80000 }
 ```
 
 You can also put the numbers in the embed URL, which overrides `config.json`:
