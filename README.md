@@ -40,8 +40,8 @@ For the vertical thermometer, use `?style=thermometer` and set `height:300px`.
 | Param   | Example         | What it does                 |
 |---------|-----------------|------------------------------|
 | `style` | `thermometer`   | `bar` (default) or `thermometer` |
-| `color` | `2e7d32`        | fill color (hex, no `#`)     |
-| `track` | `e5e5e5`        | empty part of the bar        |
+| `color` | `e13e33`        | fill color (hex, no `#`)     |
+| `track` | `ececec`        | empty part of the bar        |
 | `text`  | `ffffff`        | text color (for dark sections) |
 | `font`  | `Georgia`       | font family                  |
 | `raised`| `4500`          | overrides config.json        |
