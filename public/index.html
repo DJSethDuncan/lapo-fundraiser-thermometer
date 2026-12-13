@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fundraising progress</title>
+<style>
+  /* Override any of these with URL params: ?color=2e7d32&track=e5e5e5&text=222&font=Georgia&style=bar|thermometer */
+  :root { --fill:#2e7d32; --track:#e5e5e5; --text:#222; --font:system-ui,-apple-system,"Segoe UI",sans-serif; }
+  * { box-sizing:border-box; margin:0; }
+  html,body { background:transparent; color:var(--text); font-family:var(--font); }
+  .wrap { max-width:560px; margin:0 auto; padding:12px; }
+
+  /* Bar */
+  .bar .labels { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; gap:12px; }
+  .bar .raised { font-size:1.6rem; font-weight:700; }
+  .bar .goal { opacity:.75; }
+  .bar .track { height:26px; background:var(--track); border-radius:999px; overflow:hidden; }
+  .bar .fill { height:100%; width:0; background:var(--fill); border-radius:999px; transition:width 1.4s cubic-bezier(.2,.8,.2,1); }
+  .bar .pct { margin-top:6px; font-size:.9rem; opacity:.75; }
+
+  /* Thermometer */
+  .thermo { display:flex; align-items:center; gap:20px; justify-content:center; }
+  .thermo .tube { position:relative; width:44px; height:260px; }
+  .thermo .glass { position:absolute; left:8px; top:0; width:28px; height:220px; background:var(--track); border-radius:14px 14px 0 0; overflow:hidden; }
+  .thermo .mercury { position:absolute; bottom:0; left:0; right:0; height:0; background:var(--fill); transition:height 1.4s cubic-bezier(.2,.8,.2,1); }
+  .thermo .bulb { position:absolute; left:0; bottom:0; width:44px; height:44px; border-radius:50%; background:var(--fill); }
+  .thermo .raised { font-size:1.8rem; font-weight:700; }
+  .thermo .goal, .thermo .pct { opacity:.75; margin-top:4px; }
+
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="bar" class="bar hidden">
+    <div class="labels"><span class="raised" data-raised>$0</span><span class="goal" data-goal></span></div>
+    <div class="track"><div class="fill" data-fill-w></div></div>
+    <div class="pct" data-pct></div>
+  </div>
+
+  <div id="thermo" class="thermo hidden">
+    <div class="tube"><div class="glass"><div class="mercury" data-fill-h></div></div><div class="bulb"></div></div>
+    <div>
+      <div class="raised" data-raised>$0</div>
+      <div class="goal" data-goal></div>
+      <div class="pct" data-pct></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const p = new URLSearchParams(location.search);
+  const css = document.documentElement.style;
+  const hex = v => /^[0-9a-f]{3,8}$/i.test(v) ? '#' + v : v;
+  if (p.get('color')) css.setProperty('--fill', hex(p.get('color')));
+  if (p.get('track')) css.setProperty('--track', hex(p.get('track')));
+  if (p.get('text'))  css.setProperty('--text',  hex(p.get('text')));
+  if (p.get('font'))  css.setProperty('--font',  p.get('font'));
+
+  const style = p.get('style') === 'thermometer' ? 'thermo' : 'bar';
+  const root = document.getElementById(style);
+  root.classList.remove('hidden');
+
+  const fmt = n => '$' + Math.round(n).toLocaleString('en-US');
+  const set = (sel, fn) => root.querySelectorAll(sel).forEach(fn);
+
+  function render({ raised, goal }) {
+    const pct = goal > 0 ? (raised / goal) * 100 : 0;
+    const shown = Math.min(100, pct);
+    set('[data-raised]', el => el.textContent = fmt(raised) + ' raised');
+    set('[data-goal]',   el => el.textContent = 'of ' + fmt(goal) + ' goal');
+    set('[data-pct]',    el => el.textContent = Math.floor(pct) + '% funded');
+    requestAnimationFrame(() => {
+      set('[data-fill-w]', el => el.style.width  = shown + '%');
+      set('[data-fill-h]', el => el.style.height = shown + '%');
+    });
+    // Tell the parent page our height so an auto-resizing embed can fit us.
+    parent.postMessage({ type: 'fundraising-thermometer:height', height: document.body.scrollHeight }, '*');
+  }
+
+  // Numbers come from config.json; ?raised= and ?goal= in the URL override it.
+  const num = k => p.has(k) ? Number(String(p.get(k)).replace(/[$,]/g, '')) : undefined;
+  fetch('config.json', { cache: 'no-store' })
+    .then(r => r.json())
+    .catch(() => ({}))
+    .then(cfg => render({
+      raised: num('raised') ?? Number(cfg.raised || 0),
+      goal:   num('goal')   ?? Number(cfg.goal   || 0),
+    }));
+})();
+</script>
+</body>
+</html>
